@@ -69,6 +69,7 @@ class DossierDetailComptableView(ComptableRequiredMixin, DetailView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['peut_valider'] = est_comptable(self.request.user)
+        context['poids'] = self.object.poids_totaux()
         return context
 
 

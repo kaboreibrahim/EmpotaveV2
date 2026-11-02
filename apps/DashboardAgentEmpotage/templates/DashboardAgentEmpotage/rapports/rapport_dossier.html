@@ -171,6 +171,9 @@
         <tr><td class="label">POL</td><td>{{ dossier.Id_POL }}</td></tr>
         <tr><td class="label">POD</td><td>{{ dossier.Id_POD }}</td></tr>
         <tr><td class="label">Date d'empotage</td><td>{{ dossier.date_de_empotage|date:"d/m/Y à H:i"|default:"—" }}</td></tr>
+        <tr><td class="label">Poids net total</td><td>{{ poids.net|floatformat:2 }} kg</td></tr>
+        <tr><td class="label">Poids équipements total</td><td>{{ poids.equipements|floatformat:2 }} kg</td></tr>
+        <tr><td class="label">Poids brut total</td><td>{{ poids.brut|floatformat:2 }} kg</td></tr>
       </table>
     </div>
   </div>

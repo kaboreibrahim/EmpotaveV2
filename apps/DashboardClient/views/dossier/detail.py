@@ -1,6 +1,5 @@
 from itertools import chain
 
-from django.db.models import Sum
 from django.views.generic import DetailView
 
 from apps.conteneurs.models import Dossier, ISOTanks
@@ -38,10 +37,7 @@ class DossierDetailView(ClientRequiredMixin, DetailView):
         context['nb_iso'] = isotanks.count()
         context['nb_flexi'] = flexitanks.count()
         context['nb_empotes'] = nb_empotes
-        context['poids_total'] = (
-            (isotanks.aggregate(total=Sum('poids_net'))['total'] or 0)
-            + (flexitanks.aggregate(total=Sum('poids_net'))['total'] or 0)
-        )
+        context['poids'] = dossier.poids_totaux()
         context['progression_pct'] = round(nb_empotes / nb_conteneurs * 100) if nb_conteneurs else 0
 
         context.update(construire_lignes_documents(dossier))

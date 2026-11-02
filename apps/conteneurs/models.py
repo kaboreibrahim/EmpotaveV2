@@ -20,6 +20,7 @@ from django.core.exceptions import ValidationError
 from django.core.mail import send_mail
 from django.core.validators import FileExtensionValidator
 from django.db import models
+from django.db.models import Sum
 
 from apps.common.fields import WebPImageField
 from django.utils import timezone
@@ -149,6 +150,24 @@ class Dossier(SafeDeleteModel, LifecycleModel, TimestampMixin):
         if has_flexitank:
             return "flexitank"
         return "aucun"
+
+    def poids_totaux(self):
+        """{'net': …, 'equipements': …, 'brut': …} en kg, tous conteneurs confondus.
+
+        Brut = net + poids des équipements, calculé comme dans le rapport d'empotage
+        (DashboardAgentEmpotage/views/rapport.py) plutôt que lu depuis Flexitanks.poids_brute.
+        Les ISO Tanks n'ont pas de poids d'équipements saisi : leur brut vaut leur net.
+        """
+        iso = self.isotanks.aggregate(net=Sum('poids_net'))
+        flexi = self.flexitanks.aggregate(net=Sum('poids_net'), equipements=Sum('poids_equipements'))
+        net = (iso['net'] or Decimal('0')) + (flexi['net'] or Decimal('0'))
+        equipements = flexi['equipements'] or Decimal('0')
+        return {'net': net, 'equipements': equipements, 'brut': net + equipements}
+
+    @property
+    def rapport_empotage_soumis(self):
+        """Le rapport d'empotage est soumis à la clôture du dossier (voir soumettre_dossier)."""
+        return self.statut == 'dossier_termine'
 
     # ------------------------------------------------------------------
     # Transitions de statut

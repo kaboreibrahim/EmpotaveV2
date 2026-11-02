@@ -147,6 +147,7 @@ def _rendre_rapport_pdf(request, dossier):
         'dossier': dossier,
         'conteneurs': _conteneurs_pour_rapport(dossier),
         'nombre_conteneurs': dossier.isotanks.count() + dossier.flexitanks.count(),
+        'poids': dossier.poids_totaux(),
         'date_generation': timezone.now(),
         'logo_url': _uri_fichier_statique('img/logo.jpg'),
         'otl_logo_url': _uri_fichier_statique('img/otl.webp'),

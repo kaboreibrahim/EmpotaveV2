@@ -95,6 +95,30 @@
         <div class="flex justify-between gap-4"><dt class="text-on-surface-variant">Agent d'habillage &amp; empotage</dt><dd class="font-bold text-right">{{ dossier.Id_Agent_empotage|default:"—" }}</dd></div>
       </dl>
     </div>
+
+    <!-- Cargaison et rapport d'empotage -->
+    <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 space-y-3 lg:col-span-2">
+      <h4 class="flex items-center gap-2 text-label-md font-label-md text-on-surface-variant uppercase tracking-wider">
+        <span class="material-symbols-outlined text-lg text-primary">scale</span>Cargaison
+      </h4>
+      <dl class="space-y-2 text-body-md text-on-surface">
+        <div class="flex justify-between gap-4"><dt class="text-on-surface-variant">Poids net total</dt><dd class="font-bold text-right">{{ poids.net|floatformat:2 }} kg</dd></div>
+        <div class="flex justify-between gap-4"><dt class="text-on-surface-variant">Poids brut total</dt><dd class="font-bold text-right">{{ poids.brut|floatformat:2 }} kg</dd></div>
+        <div class="flex justify-between items-center gap-4">
+          <dt class="text-on-surface-variant">Rapport d'empotage</dt>
+          <dd class="flex items-center gap-3 text-right">
+            {% if dossier.rapport_empotage_soumis %}
+            <span class="inline-flex items-center gap-1 font-bold text-primary"><span class="material-symbols-outlined text-sm">check_circle</span>Soumis{% if dossier.date_de_empotage %} — empotage du {{ dossier.date_de_empotage|date:"d/m/Y" }}{% endif %}</span>
+            <a href="{% url 'DashboardAgentEmpotage:dossier-rapport' dossier.pk %}" class="inline-flex items-center gap-1 text-primary hover:underline font-bold">
+              <span class="material-symbols-outlined text-sm">picture_as_pdf</span>Télécharger
+            </a>
+            {% else %}
+            <span class="inline-flex items-center gap-1 font-bold text-on-surface-variant"><span class="material-symbols-outlined text-sm">schedule</span>Pas encore soumis</span>
+            {% endif %}
+          </dd>
+        </div>
+      </dl>
+    </div>
   </div>
 </div>
 
