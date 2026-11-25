@@ -26,6 +26,9 @@ DELAI_ECHEANCE_JOURS = 15
 UNITES = {
     "FLEXITANKS": ("Flexitank", "Flexitanks"),
     "ISO_TANKS": ("Iso", "Isos"),
+    "HEATING_PADS": ("Heating Pad", "Heating Pads"),
+    "FLEXITANKS_HEATING": ("Flexitank & Heating", "Flexitanks & Heating"),
+    "OTHER": ("Other", "Others"),
 }
 
 
@@ -139,7 +142,7 @@ class Facture(SafeDeleteModel, LifecycleModel, TimestampMixin):
     quantite_unites = models.PositiveIntegerField(validators=[MinValueValidator(1)])
     conditionnement = models.CharField(
         max_length=20, default="ISO_TANKS",
-        choices=[("FLEXITANKS", "Flexitanks"), ("ISO_TANKS", "ISO Tanks")],
+        choices=[("FLEXITANKS", "Flexitanks"), ("ISO_TANKS", "ISO Tanks"), ("HEATING_PADS", "Heating Pads"), ("FLEXITANKS_HEATING", "Flexitanks & Heating"), ("OTHER", "Other")],
     )
     # produit, port_livraison, destination : vides en SS1 / SS2 (départ entrepôt)
     produit = models.ForeignKey("referentiels.Commodite", on_delete=models.PROTECT, null=True, blank=True)
