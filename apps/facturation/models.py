@@ -29,12 +29,18 @@ UNITES = {
     "HEATING_PADS": ("Heating Pad", "Heating Pads"),
     "FLEXITANKS_HEATING": ("Flexitank & Heating", "Flexitanks & Heating"),
     "OTHER": ("Other", "Others"),
+    "CITERNE": ("Citerne", "Citernes"),
 }
 
 
 def fmt_milliers(valeur):
     """818634 -> '818 634'."""
     return f"{int(valeur):,}".replace(",", " ")
+
+
+def fmt_capacite(valeur):
+    """Formate une capacité en litres sans décimales inutiles."""
+    return f"{valeur:,.2f}".replace(",", " ").replace(".", ",").rstrip("0").rstrip(",")
 
 
 class CompteurFacture(TimestampMixin):
@@ -78,6 +84,12 @@ class Incoterm(models.TextChoices):
     DPU = "DPU", "DPU — Delivered at Place Unloaded (Rendu au lieu de destination déchargé)"
 
 
+class TypeConteneur(models.TextChoices):
+    TC_20 = "TC20", "TC 20'"
+    TC_40 = "TC40", "TC 40'"
+    CITERNE = "CITERNE", "Citerne"
+
+
 # SS1 / SS2 = départ entrepôt (EXW) : ces champs ne sont ni demandés ni affichés
 OPTIONS_EXW = (Incoterm.SS1, Incoterm.SS2)
 OPTIONS_SANS_PORT_CHARGEMENT = (Incoterm.CIP, Incoterm.DAP, Incoterm.CPT, Incoterm.DDP, Incoterm.DPU)
@@ -96,49 +108,49 @@ CHAMPS_HORS_EXW = ("ref_client", "produit", "port_livraison", "destination", "re
 #   montant      "645 768 FCFA/Iso soit 984 EUR/Iso - Total : 4 920 EUR"
 TEXTES_INCOTERM = {
     Incoterm.SS1: (
-        "{designation} quittant l'entrepôt de Oils of Africa à destination du client "
+        "{designation} ({type_conteneur}{capacite_citerne}) quittant l'entrepôt de Oils of Africa à destination du client "
         "{client}, pour un montant de {montant}. Le client prend en charge l'enlèvement "
         "des marchandises à l'entrepôt."
     ),
     Incoterm.SS2: (
-        "{designation} quittant l'entrepôt de Oils of Africa à destination du client "
+        "{designation} ({type_conteneur}{capacite_citerne}) quittant l'entrepôt de Oils of Africa à destination du client "
         "{client}, pour un montant de {montant}. Cette option comprend également la mise à "
         "disposition d'une assistance technique pour accompagner le client."
     ),
     Incoterm.SS3: (
-        "SS3- FOB// {quantite} TC 20' STC {commodite} {ex_usine} rendu FOB {port}, "
+        "SS3- FOB// {quantite} {type_conteneur}{capacite_citerne} STC {commodite} {ex_usine} rendu FOB {port}, "
         "pour un montant de {montant}."
     ),
     Incoterm.SS4: (
-        "SS4- CFR// {quantite} TC 20' STC {commodite} {ex_usine} rendu CFR {port_dechargement}, "
+        "SS4- CFR// {quantite} {type_conteneur}{capacite_citerne} STC {commodite} {ex_usine} rendu CFR {port_dechargement}, "
         "pour un montant de {montant}."
     ),
     Incoterm.SS5: (
-        "SS5- CIF// {quantite} TC 20' STC {commodite} {ex_usine} rendu CIF {port_dechargement} "
+        "SS5- CIF// {quantite} {type_conteneur}{capacite_citerne} STC {commodite} {ex_usine} rendu CIF {port_dechargement} "
         "destruction des flexitanks, pour un montant de {montant}."
     ),
     Incoterm.CIP: (
-        "CIP — {quantite} TC 20' STC {commodite} {ex_usine}, transport et assurance payés "
+        "CIP — {quantite} {type_conteneur}{capacite_citerne} STC {commodite} {ex_usine}, transport et assurance payés "
         "jusqu'à {port_dechargement}. Le vendeur souscrit l'assurance transport au profit "
         "de l'acheteur, pour un montant de {montant}."
     ),
     Incoterm.DAP: (
-        "DAP — {quantite} TC 20' STC {commodite} {ex_usine}, rendu au lieu de destination "
+        "DAP — {quantite} {type_conteneur}{capacite_citerne} STC {commodite} {ex_usine}, rendu au lieu de destination "
         "convenu : {port_dechargement}, prêt au déchargement. L'acheteur prend en charge "
         "le déchargement et le dédouanement à l'importation, pour un montant de {montant}."
     ),
     Incoterm.CPT: (
-        "CPT — {quantite} TC 20' STC {commodite} {ex_usine}, transport payé jusqu'au lieu "
+        "CPT — {quantite} {type_conteneur}{capacite_citerne} STC {commodite} {ex_usine}, transport payé jusqu'au lieu "
         "convenu : {port_dechargement}. Le risque est transféré à l'acheteur dès la remise "
         "au premier transporteur, pour un montant de {montant}."
     ),
     Incoterm.DDP: (
-        "DDP — {quantite} TC 20' STC {commodite} {ex_usine}, rendu au lieu convenu "
+        "DDP — {quantite} {type_conteneur}{capacite_citerne} STC {commodite} {ex_usine}, rendu au lieu convenu "
         "({port_dechargement}), droits et taxes d'importation acquittés par le vendeur, "
         "pour un montant de {montant}."
     ),
     Incoterm.DPU: (
-        "DPU — {quantite} TC 20' STC {commodite} {ex_usine}, livré et déchargé au lieu "
+        "DPU — {quantite} {type_conteneur}{capacite_citerne} STC {commodite} {ex_usine}, livré et déchargé au lieu "
         "convenu : {port_dechargement}, pour un montant de {montant}."
     ),
 }
@@ -169,10 +181,19 @@ class Facture(SafeDeleteModel, LifecycleModel, TimestampMixin):
 
     # --- Ligne Incoterm ---
     incoterm = models.CharField(max_length=3, choices=Incoterm.choices)
+    type_conteneur = models.CharField(
+        max_length=7, choices=TypeConteneur.choices, default=TypeConteneur.TC_20,
+        verbose_name="Type de conteneur",
+    )
     quantite_unites = models.PositiveIntegerField(validators=[MinValueValidator(1)])
+    capacite_citerne = models.DecimalField(
+        max_digits=12, decimal_places=2, null=True, blank=True,
+        validators=[MinValueValidator(Decimal("0.01"))],
+        verbose_name="Capacité par citerne (litres)",
+    )
     conditionnement = models.CharField(
         max_length=20, default="ISO_TANKS",
-        choices=[("FLEXITANKS", "Flexitanks"), ("ISO_TANKS", "ISO Tanks"), ("HEATING_PADS", "Heating Pads"), ("FLEXITANKS_HEATING", "Flexitanks & Heating"), ("OTHER", "Other")],
+        choices=[("FLEXITANKS", "Flexitanks"), ("ISO_TANKS", "ISO Tanks"), ("HEATING_PADS", "Heating Pads"), ("FLEXITANKS_HEATING", "Flexitanks & Heating"), ("OTHER", "Other"), ("CITERNE", "Citerne")],
     )
     # produit, port_livraison, destination : vides en SS1 / SS2 (départ entrepôt)
     produit = models.ForeignKey("referentiels.Commodite", on_delete=models.PROTECT, null=True, blank=True)
@@ -272,6 +293,12 @@ class Facture(SafeDeleteModel, LifecycleModel, TimestampMixin):
             ])),
             client=str(self.client) if self.client_id else "",
             quantite=f"{self.quantite_unites:02d}",
+            type_conteneur=self.get_type_conteneur_display(),
+            capacite_citerne=(
+                f", capacité : {fmt_capacite(self.capacite_citerne)} L"
+                if self.type_conteneur == TypeConteneur.CITERNE and self.capacite_citerne is not None
+                else ""
+            ),
             commodite=str(self.produit) if self.produit_id else "",
             ex_usine=f"-EX usine {self.usine}" if self.usine else "",
             # ports non utilisés par les textes SS1 / SS2 (ils peuvent alors être vides)

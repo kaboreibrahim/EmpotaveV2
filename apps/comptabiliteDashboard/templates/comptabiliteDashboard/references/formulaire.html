@@ -1,0 +1,33 @@
+{% extends 'comptabiliteDashboard/base_comptabilite.html' %}
+
+{% block title %}Ajouter — {{ reference_title }}{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto space-y-6">
+  <nav class="text-label-md text-on-surface-variant"><a class="hover:text-primary" href="{{ list_url }}">Données de référence</a><span class="mx-2">/</span>Ajouter {{ reference_title|lower }}</nav>
+  <div>
+    <h1 class="text-headline-xl font-headline-xl text-primary">Ajouter {{ reference_title|lower }}</h1>
+    <p class="text-body-md text-on-surface-variant mt-2">Cette donnée sera immédiatement disponible dans les formulaires concernés.</p>
+  </div>
+
+  <form method="post" class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 md:p-8 space-y-6">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="rounded-lg bg-error/10 border border-error p-3 text-error">{{ form.non_field_errors }}</div>{% endif %}
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+      {% for field in form %}
+      <div class="space-y-1 {% if field.name == 'actif' %}md:col-span-2 flex items-center gap-3{% endif %}">
+        {% if field.name != 'actif' %}<label for="{{ field.id_for_label }}" class="block text-label-md font-bold text-on-surface-variant">{{ field.label }}</label>{% endif %}
+        {{ field.as_widget|safe }}
+        {% if field.name == 'actif' %}<label for="{{ field.id_for_label }}" class="text-label-md font-bold text-on-surface-variant">{{ field.label }}</label>{% endif %}
+        {% if field.help_text %}<p class="text-body-sm text-on-surface-variant">{{ field.help_text }}</p>{% endif %}
+        {% for error in field.errors %}<p class="text-body-sm text-error">{{ error }}</p>{% endfor %}
+      </div>
+      {% endfor %}
+    </div>
+    <div class="flex justify-end gap-3">
+      <a href="{{ list_url }}" class="px-5 py-3 border border-outline-variant rounded-lg text-on-surface-variant">Annuler</a>
+      <button type="submit" class="px-6 py-3 bg-primary text-on-primary rounded-lg font-bold">Enregistrer</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

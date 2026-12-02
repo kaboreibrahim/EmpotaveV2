@@ -1,0 +1,51 @@
+{% extends 'comptabiliteDashboard/base_comptabilite.html' %}
+
+{% block title %}{{ reference_title }} — Comptabilité{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+  <div class="flex flex-col md:flex-row md:items-end justify-between gap-6">
+    <div>
+      <nav class="text-label-md text-on-surface-variant mb-2">Comptabilité <span class="mx-2">/</span> Données de référence</nav>
+      <h1 class="text-headline-xl font-headline-xl text-primary">{{ reference_title }}</h1>
+      <p class="text-body-md text-on-surface-variant mt-2">{{ reference_description }}</p>
+    </div>
+    <a href="{{ create_url }}" class="flex items-center gap-2 px-6 py-3 bg-primary text-on-primary font-bold rounded-lg shadow-lg hover:opacity-90">
+      <span class="material-symbols-outlined">add_circle</span> Ajouter
+    </a>
+  </div>
+
+  <form method="get" class="flex gap-3 max-w-xl">
+    <input type="search" name="q" value="{{ query }}" placeholder="Rechercher dans {{ reference_title|lower }}"
+      class="flex-1 rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2.5 text-body-md focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
+    <button class="px-5 py-2.5 bg-primary text-on-primary rounded-lg font-bold" type="submit">Rechercher</button>
+  </form>
+
+  <div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-x-auto">
+    <table class="w-full text-left">
+      <thead class="bg-surface-container-low text-label-md text-on-surface-variant uppercase">
+        <tr>{% for column in columns %}<th class="px-4 py-3">{{ column }}</th>{% endfor %}</tr>
+      </thead>
+      <tbody class="text-body-md text-on-surface">
+        {% for row in rows %}
+        <tr class="border-t border-outline-variant hover:bg-surface-container-low/50">
+          {% for cell in row %}<td class="px-4 py-3">{{ cell|default:'—' }}</td>{% endfor %}
+        </tr>
+        {% empty %}
+        <tr><td colspan="{{ columns|length }}" class="px-4 py-12 text-center text-on-surface-variant">Aucune donnée trouvée.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if is_paginated %}
+  <div class="flex justify-between items-center text-body-sm text-on-surface-variant">
+    <span>Page {{ page_obj.number }} sur {{ page_obj.paginator.num_pages }}</span>
+    <div class="flex gap-2">
+      {% if page_obj.has_previous %}<a class="px-4 py-2 border border-outline-variant rounded-lg" href="?q={{ query|urlencode }}&page={{ page_obj.previous_page_number }}">Précédent</a>{% endif %}
+      {% if page_obj.has_next %}<a class="px-4 py-2 border border-outline-variant rounded-lg" href="?q={{ query|urlencode }}&page={{ page_obj.next_page_number }}">Suivant</a>{% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -19,7 +19,8 @@ class FactureForm(forms.ModelForm):
         model = Facture
         fields = [
             "ref_client", "client", "date_facturation", "banque", "conditions_reglement",
-            "incoterm", "quantite_unites", "conditionnement", "produit", "usine",
+            "incoterm", "type_conteneur", "capacite_citerne",
+            "quantite_unites", "conditionnement", "produit", "usine",
             "port_livraison", "destination", "pu_fcfa_unite", "ref_dossier", "taux_change",
         ]
         labels = {
@@ -29,6 +30,8 @@ class FactureForm(forms.ModelForm):
             "banque": "Banque (pied de facture)",
             "conditions_reglement": "Conditions de règlement",
             "incoterm": "Incoterm",
+            "type_conteneur": "Type de conteneur",
+            "capacite_citerne": "Capacité par citerne (litres)",
             "quantite_unites": "Quantité",
             "conditionnement": "Conditionnement",
             "produit": "Produit",
@@ -49,6 +52,9 @@ class FactureForm(forms.ModelForm):
             champ.widget.attrs["class"] = CHAMP
         self.fields["banque"].queryset = self.fields["banque"].queryset.filter(actif=True)
         incoterm = self._incoterm()
+        citerne = self._type_conteneur() == "CITERNE"
+        self.fields["quantite_unites"].help_text = "Pour le type Citerne, indiquez le nombre de citernes."
+        self.fields["capacite_citerne"].required = citerne
         for nom in ("ref_client", "produit", "port_livraison", "destination"):
             self.fields[nom].required = incoterm not in OPTIONS_EXW and not (
                 nom == "port_livraison" and incoterm in OPTIONS_SANS_PORT_CHARGEMENT
@@ -67,12 +73,19 @@ class FactureForm(forms.ModelForm):
             return self.data.get(self.add_prefix("incoterm"))
         return self.initial.get("incoterm", self.instance.incoterm)
 
+    def _type_conteneur(self):
+        if self.is_bound:
+            return self.data.get(self.add_prefix("type_conteneur"))
+        return self.initial.get("type_conteneur", self.instance.type_conteneur)
+
     def clean(self):
         cleaned = super().clean()
         if cleaned.get("incoterm") in OPTIONS_EXW:
             # départ entrepôt : on n'enregistre pas d'anciennes valeurs restées masquées
             for nom in CHAMPS_HORS_EXW:
                 cleaned[nom] = "" if nom.startswith("ref_") else None
+        if cleaned.get("type_conteneur") != "CITERNE":
+            cleaned["capacite_citerne"] = None
         return cleaned
 
 

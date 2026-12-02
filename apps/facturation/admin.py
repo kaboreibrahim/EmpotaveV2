@@ -38,7 +38,7 @@ class FactureAdmin(SafeDeleteAdmin):
             "ref_client", "client", "date_facturation", "date_echeance",
         )}),
         ("Ligne Incoterm", {"fields": (
-            "incoterm", "quantite_unites", "conditionnement", "produit", "usine",
+            "incoterm", "type_conteneur", "capacite_citerne", "quantite_unites", "conditionnement", "produit", "usine",
             "port_livraison", "destination", "pu_fcfa_unite", "ref_dossier",
             "texte_incoterm",
         )}),

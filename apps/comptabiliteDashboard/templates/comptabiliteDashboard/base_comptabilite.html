@@ -470,6 +470,19 @@
         <span class="material-symbols-outlined" data-icon="groups">groups</span>
         <span class="text-label-md">Clients</span>
       </a>
+      <p class="px-4 pt-4 pb-1 text-label-sm text-on-primary/50 uppercase tracking-wider">Données de référence</p>
+      <a class="flex items-center gap-3 {% if 'pod-' in request.resolver_match.url_name %}bg-secondary text-on-secondary{% else %}text-on-primary/70 hover:text-on-primary hover:bg-primary-container/50{% endif %} px-4 py-2.5 rounded-lg transition-all" href="{% url 'comptabiliteDashboard:pod-liste' %}">
+        <span class="material-symbols-outlined" data-icon="anchor">anchor</span><span class="text-label-md">POD</span>
+      </a>
+      <a class="flex items-center gap-3 {% if 'commodite-' in request.resolver_match.url_name %}bg-secondary text-on-secondary{% else %}text-on-primary/70 hover:text-on-primary hover:bg-primary-container/50{% endif %} px-4 py-2.5 rounded-lg transition-all" href="{% url 'comptabiliteDashboard:commodite-liste' %}">
+        <span class="material-symbols-outlined" data-icon="category">category</span><span class="text-label-md">Commodités</span>
+      </a>
+      <a class="flex items-center gap-3 {% if 'compagnie-' in request.resolver_match.url_name %}bg-secondary text-on-secondary{% else %}text-on-primary/70 hover:text-on-primary hover:bg-primary-container/50{% endif %} px-4 py-2.5 rounded-lg transition-all" href="{% url 'comptabiliteDashboard:compagnie-liste' %}">
+        <span class="material-symbols-outlined" data-icon="directions_boat">directions_boat</span><span class="text-label-md">Compagnies maritimes</span>
+      </a>
+      <a class="flex items-center gap-3 {% if 'banque-' in request.resolver_match.url_name %}bg-secondary text-on-secondary{% else %}text-on-primary/70 hover:text-on-primary hover:bg-primary-container/50{% endif %} px-4 py-2.5 rounded-lg transition-all" href="{% url 'comptabiliteDashboard:banque-liste' %}">
+        <span class="material-symbols-outlined" data-icon="account_balance">account_balance</span><span class="text-label-md">Banques</span>
+      </a>
       {% if perms.facturation.view_facture %}
       <a
         class="flex items-center gap-3 {% if request.resolver_match.app_name == 'facturation' %}bg-secondary text-on-secondary{% else %}text-on-primary/70 hover:text-on-primary hover:bg-primary-container/50{% endif %} px-4 py-3 rounded-lg transition-all duration-300"
