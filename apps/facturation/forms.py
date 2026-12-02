@@ -31,7 +31,7 @@ class FactureForm(forms.ModelForm):
             "conditions_reglement": "Conditions de règlement",
             "incoterm": "Incoterm",
             "type_conteneur": "Type de conteneur",
-            "capacite_citerne": "Capacité par citerne (litres)",
+            "capacite_citerne": "Capacité par citerne (tonnes)",
             "quantite_unites": "Quantité",
             "conditionnement": "Conditionnement",
             "produit": "Produit",

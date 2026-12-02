@@ -39,7 +39,7 @@ def fmt_milliers(valeur):
 
 
 def fmt_capacite(valeur):
-    """Formate une capacité en litres sans décimales inutiles."""
+    """Formate une capacité en tonnes sans décimales inutiles."""
     return f"{valeur:,.2f}".replace(",", " ").replace(".", ",").rstrip("0").rstrip(",")
 
 
@@ -189,7 +189,7 @@ class Facture(SafeDeleteModel, LifecycleModel, TimestampMixin):
     capacite_citerne = models.DecimalField(
         max_digits=12, decimal_places=2, null=True, blank=True,
         validators=[MinValueValidator(Decimal("0.01"))],
-        verbose_name="Capacité par citerne (litres)",
+        verbose_name="Capacité par citerne (tonnes)",
     )
     conditionnement = models.CharField(
         max_length=20, default="ISO_TANKS",
@@ -295,7 +295,7 @@ class Facture(SafeDeleteModel, LifecycleModel, TimestampMixin):
             quantite=f"{self.quantite_unites:02d}",
             type_conteneur=self.get_type_conteneur_display(),
             capacite_citerne=(
-                f", capacité : {fmt_capacite(self.capacite_citerne)} L"
+                f", capacité : {fmt_capacite(self.capacite_citerne)} tonnes"
                 if self.type_conteneur == TypeConteneur.CITERNE and self.capacite_citerne is not None
                 else ""
             ),

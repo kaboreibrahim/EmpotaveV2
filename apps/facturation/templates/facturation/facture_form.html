@@ -170,7 +170,7 @@
       quantite: String(qte).padStart(2, '0'),
       type_conteneur: lib('type_conteneur'),
       capacite_citerne: citerne && val('capacite_citerne')
-        ? `, capacité : ${Number(val('capacite_citerne')).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} L`
+        ? `, capacité : ${Number(val('capacite_citerne')).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} tonnes`
         : '',
       commodite: produit,
       ex_usine: usine ? '-EX usine ' + usine : '',
