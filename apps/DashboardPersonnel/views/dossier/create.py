@@ -1,11 +1,13 @@
 from django import forms
 from django.conf import settings
 from django.contrib import messages
+from django.db import IntegrityError
 from django.core.mail import EmailMultiAlternatives
 from django.template.loader import render_to_string
 from django.templatetags.static import static
 from django.urls import reverse_lazy
 from django.utils import timezone
+import uuid
 from django.views.generic import CreateView
 
 from apps.conteneurs.models import Dossier
@@ -50,9 +52,11 @@ class DossierForm(forms.ModelForm):
             'Id_SiteSelection', 'Id_SiteEmpotage', 'id_client',
             'Id_Agent_selection', 'Id_Agent_empotage', 'Id_Agent_operationel',
             'commentaire_creation',
+            'creation_token',
         ]
         widgets = {
             'commentaire_creation': forms.HiddenInput(),
+            'creation_token': forms.HiddenInput(),
         }
 
 
@@ -101,15 +105,34 @@ class CreerDossier(ModulePermissionRequiredMixin, DossierOptionsMixin, FormMessa
     form_class = DossierForm
     template_name = 'DashboardPersonnel/pages/dossier/create.html'
     success_url = reverse_lazy('DashboardPersonnel:dossier-liste')
-    success_message = "Le dossier « %(TRD)s » a ete cree avec succes."
+    success_message = "Dossier créé avec succès"
+
+    def get_initial(self):
+        initial = super().get_initial()
+        initial['creation_token'] = uuid.uuid4()
+        return initial
 
     def form_valid(self, form):
+        token = form.cleaned_data.get('creation_token')
+        existing = Dossier.objects.filter(creation_token=token).first() if token else None
+        if existing:
+            self.object = existing
+            messages.success(self.request, "Dossier créé avec succès")
+            return self.get_success_url_response()
         if not form.cleaned_data.get('commentaire_creation', '').strip():
             form.add_error(None, "Veuillez renseigner un commentaire de création.")
             return self.form_invalid(form)
 
         form.instance.Id_Personnel = getattr(self.request.user, 'personel', None)
-        response = super().form_valid(form)
+        try:
+            response = super().form_valid(form)
+        except IntegrityError:
+            existing = Dossier.objects.filter(creation_token=token).first() if token else None
+            if not existing:
+                raise
+            self.object = existing
+            messages.success(self.request, "Dossier créé avec succès")
+            return self.get_success_url_response()
         dossier = self.object
         self._creer_brouillon_stock(dossier)
         self._notifier_agent_selection(dossier)
@@ -124,6 +147,10 @@ class CreerDossier(ModulePermissionRequiredMixin, DossierOptionsMixin, FormMessa
                 f"Un nouveau dossier vous a été attribué : {dossier.TRD} — {dossier.projet}.",
             )
         return response
+
+    def get_success_url_response(self):
+        from django.shortcuts import redirect
+        return redirect(self.get_success_url())
 
     def _creer_brouillon_stock(self, dossier):
         """Cree le brouillon de sortie cote oils-stock-api (option a du dossier

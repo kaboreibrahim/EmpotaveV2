@@ -102,6 +102,16 @@ def user_logged_out_handler(sender, request, user, **kwargs):
         user.save(update_fields=['is_online'])
 
 
+@receiver(post_save, sender=Users)
+def ensure_client_profile(sender, instance, **kwargs):
+    """Chaque compte de type Client dispose d'une fiche commerciale unique."""
+    if instance.user_type != 'client':
+        return
+    client, created = Client.all_objects.get_or_create(user=instance)
+    if not created and client.deleted:
+        client.undelete()
+
+
 # =============================================================================
 # CODE VERIFICATION
 # =============================================================================
@@ -266,6 +276,17 @@ class PersonnelComptable(SafeDeleteModel, LifecycleModel, TimestampMixin):
         return str(self.user)
 
 
+@receiver(post_save, sender=Users)
+def ensure_accounting_profile(sender, instance, **kwargs):
+    """Relie tout compte Comptable au groupe déjà utilisé par son espace."""
+    if instance.user_type == 'comptable':
+        profile, _ = PersonnelComptable.all_objects.get_or_create(user=instance)
+        if profile.deleted:
+            profile.undelete()
+        groupe, _ = Group.objects.get_or_create(name='Comptable')
+        instance.groups.add(groupe)
+
+
 @receiver(post_save, sender=PersonnelComptable)
 def personnel_comptable_created_handler(sender, instance, created, **kwargs):
     """Ajoute automatiquement l'utilisateur au groupe Django "Comptable"
@@ -284,4 +305,3 @@ def personnel_comptable_deleted_handler(sender, instance, **kwargs):
         instance.user.groups.remove(groupe)
 
 
- 

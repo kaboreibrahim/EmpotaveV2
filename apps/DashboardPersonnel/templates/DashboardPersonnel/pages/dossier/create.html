@@ -37,6 +37,7 @@
   <form method="post" id="dossierForm" class="grid grid-cols-1 lg:grid-cols-12 gap-gutter">
     {% csrf_token %}
     {{ form.commentaire_creation }}
+    {{ form.creation_token }}
 
     <!-- Informations du dossier -->
     <div class="lg:col-span-12 bg-surface-container-lowest border border-outline-variant p-8 rounded-xl shadow-sm">
@@ -165,7 +166,7 @@
   <div id="creation-comment-modal" class="hidden fixed inset-0 z-[80] flex items-center justify-center p-4">
     <div id="creation-comment-overlay" class="absolute inset-0 bg-black/50"></div>
     <div class="relative bg-surface-container-lowest border border-outline-variant rounded-xl shadow-xl w-full max-w-md p-6">
-      <h3 class="text-headline-md font-headline-md text-primary mb-1">Commentaire de création</h3>
+      <h3 class="text-headline-md font-headline-md text-primary mb-1">Ajouter un commentaire</h3>
       <p class="text-body-sm text-on-surface-variant mb-4">
         Ajoutez un commentaire avant de créer ce dossier. Il sera visible sur le dashboard de l'agent de sélection.
       </p>
@@ -180,8 +181,9 @@
         <button type="button" id="creation-comment-cancel" class="px-4 py-2 border border-outline-variant text-on-surface-variant font-label-md rounded-lg hover:bg-surface-container-high transition-colors">
           Annuler
         </button>
-        <button type="button" id="creation-comment-confirm" class="flex items-center gap-2 px-6 py-2 bg-primary text-on-primary font-label-md rounded-lg shadow-sm hover:opacity-90 transition-opacity">
-          <span class="material-symbols-outlined">check_circle</span> Confirmer et créer
+        <button type="button" id="creation-comment-confirm" class="flex items-center gap-2 px-6 py-2 bg-primary text-on-primary font-label-md rounded-lg shadow-sm hover:opacity-90 transition-opacity disabled:opacity-60 disabled:cursor-wait">
+          <span id="creation-comment-spinner" class="hidden h-4 w-4 rounded-full border-2 border-current border-r-transparent animate-spin" aria-hidden="true"></span>
+          <span id="creation-comment-confirm-label">Valider et enregistrer</span>
         </button>
       </div>
     </div>
@@ -412,6 +414,8 @@
     const textarea = document.getElementById('creation-comment-input');
     const errorMsg = document.getElementById('creation-comment-error');
     let confirmed = false;
+    let isSubmitting = false;
+    let requestStarted = false;
 
     function open() {
       textarea.value = hiddenInput.value || '';
@@ -424,9 +428,16 @@
     }
 
     form.addEventListener('submit', function (event) {
-      if (confirmed) return;
-      event.preventDefault();
-      open();
+      if (!confirmed) {
+        event.preventDefault();
+        open();
+        return;
+      }
+      if (requestStarted) {
+        event.preventDefault();
+        return;
+      }
+      requestStarted = true;
     });
 
     cancelBtn.addEventListener('click', close);
@@ -436,15 +447,21 @@
     });
 
     confirmBtn.addEventListener('click', function () {
+      if (isSubmitting) return;
       const value = textarea.value.trim();
       if (!value) {
         errorMsg.classList.remove('hidden');
         return;
       }
       hiddenInput.value = value;
+      isSubmitting = true;
+      confirmBtn.disabled = true;
+      document.getElementById('creation-comment-spinner').classList.remove('hidden');
+      document.getElementById('creation-comment-confirm-label').textContent = 'Enregistrement en cours…';
+      cancelBtn.disabled = true;
+      overlay.removeEventListener('click', close);
       confirmed = true;
-      close();
-      form.submit();
+      form.requestSubmit();
     });
   })();
   {% endif %}

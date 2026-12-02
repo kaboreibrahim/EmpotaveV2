@@ -120,9 +120,9 @@
 {{ form.textes_incoterm|json_script:"textes-incoterm" }}
 
 <script>
-// Aperçu du texte de l'option choisie (SS1 à SS5), mêmes règles que Facture.texte_incoterm
+// Aperçu du texte de l'option choisie, mêmes règles que Facture.texte_incoterm
 (function () {
-  const { textes, unites, options_exw, champs_hors_exw } = JSON.parse(document.getElementById('textes-incoterm').textContent);
+  const { textes, unites, options_exw, options_sans_port, champs_hors_exw } = JSON.parse(document.getElementById('textes-incoterm').textContent);
   const zone = document.getElementById('texte-incoterm');
   const val  = id => { const el = document.getElementById('id_' + id); return el ? el.value.trim() : ''; };
   const lib  = id => { const el = document.getElementById('id_' + id); return el && el.value ? el.options[el.selectedIndex].text.trim() : ''; };
@@ -137,10 +137,11 @@
     });
 
     const modele = textes[val('incoterm')];
+    const portObligatoire = !options_sans_port.includes(val('incoterm'));
     const qte = parseInt(val('quantite_unites'), 10);
     const pu  = parseFloat(val('pu_fcfa_unite').replace(/\s/g, '').replace(',', '.'));
     const produit = s1 ? '' : lib('produit'), pol = lib('port_livraison'), pod = lib('destination');
-    if (!modele || !(qte >= 1) || isNaN(pu) || (!s1 && (!produit || !pol || !pod))) {
+    if (!modele || !(qte >= 1) || isNaN(pu) || (!s1 && (!produit || !pod || (portObligatoire && !pol)))) {
       zone.textContent = '';
       zone.classList.add('hidden');
       return;

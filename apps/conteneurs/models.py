@@ -79,6 +79,7 @@ class Dossier(SafeDeleteModel, LifecycleModel, TimestampMixin):
     date_de_soumission_du_rapport  = models.DateTimeField(null=True, blank=True) # saisir automatiquement quand le rapport est soumis
 
     commentaire_creation   = models.TextField(blank=True, verbose_name="Commentaire de création") # saisi par le personnel lors de la création du dossier
+    creation_token = models.UUIDField(null=True, blank=True, unique=True)
     commentaire_soumission = models.TextField(blank=True, verbose_name="Commentaire de soumission") # saisi par l'agent de sélection lors de la soumission du dossier
 
     # Référentiels

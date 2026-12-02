@@ -1,7 +1,10 @@
 from django import forms
 from django.forms import inlineformset_factory
 
-from .models import CHAMPS_HORS_EXW, OPTIONS_EXW, TEXTES_INCOTERM, UNITES, Facture, LigneFacture
+from .models import (
+    CHAMPS_HORS_EXW, OPTIONS_EXW, OPTIONS_SANS_PORT_CHARGEMENT,
+    TEXTES_INCOTERM, UNITES, Facture, LigneFacture,
+)
 
 # Classes Tailwind (si build Tailwind : ajouter apps/**/forms.py aux chemins `content`)
 CHAMP = (
@@ -45,14 +48,17 @@ class FactureForm(forms.ModelForm):
         for champ in self.fields.values():
             champ.widget.attrs["class"] = CHAMP
         self.fields["banque"].queryset = self.fields["banque"].queryset.filter(actif=True)
-        # Optionnels en base (vides en SS1 / SS2) mais obligatoires pour SS3 à SS5
+        incoterm = self._incoterm()
         for nom in ("ref_client", "produit", "port_livraison", "destination"):
-            self.fields[nom].required = self._incoterm() not in OPTIONS_EXW
+            self.fields[nom].required = incoterm not in OPTIONS_EXW and not (
+                nom == "port_livraison" and incoterm in OPTIONS_SANS_PORT_CHARGEMENT
+            )
         # lu par le JS du formulaire (aperçu du texte, champs masqués en SS1 / SS2)
         self.textes_incoterm = {
             "textes": {str(code): texte for code, texte in TEXTES_INCOTERM.items()},
             "unites": UNITES,
             "options_exw": [str(code) for code in OPTIONS_EXW],
+            "options_sans_port": [str(code) for code in OPTIONS_SANS_PORT_CHARGEMENT],
             "champs_hors_exw": CHAMPS_HORS_EXW,
         }
 

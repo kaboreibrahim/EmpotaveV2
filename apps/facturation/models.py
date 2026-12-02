@@ -65,16 +65,22 @@ class CompteurFacture(TimestampMixin):
 
 
 class Incoterm(models.TextChoices):
-    """Les 5 options proposées au client (remplacent l'ancienne table des incoterms)."""
+    """Options de vente Oils of Africa et Incoterms proposés en facturation."""
     SS1 = "SS1", "SS1 — EXW (Départ entrepôt Oils of Africa)"
     SS2 = "SS2", "SS2 — EXW + Assistance technique"
     SS3 = "SS3", "SS3 — FOB (Free On Board)"
     SS4 = "SS4", "SS4 — CFR (Cost and Freight)"
     SS5 = "SS5", "SS5 — CIF (Cost, Insurance and Freight)"
+    CIP = "CIP", "CIP — Carriage and Insurance Paid To (Port et assurance payés jusqu'à)"
+    DAP = "DAP", "DAP — Delivered at Place (Rendu au lieu de destination)"
+    CPT = "CPT", "CPT — Carriage Paid To (Port payé jusqu'à)"
+    DDP = "DDP", "DDP — Delivered Duty Paid (Rendu droits acquittés)"
+    DPU = "DPU", "DPU — Delivered at Place Unloaded (Rendu au lieu de destination déchargé)"
 
 
 # SS1 / SS2 = départ entrepôt (EXW) : ces champs ne sont ni demandés ni affichés
 OPTIONS_EXW = (Incoterm.SS1, Incoterm.SS2)
+OPTIONS_SANS_PORT_CHARGEMENT = (Incoterm.CIP, Incoterm.DAP, Incoterm.CPT, Incoterm.DDP, Incoterm.DPU)
 CHAMPS_HORS_EXW = ("ref_client", "produit", "port_livraison", "destination", "ref_dossier")
 
 
@@ -110,6 +116,30 @@ TEXTES_INCOTERM = {
     Incoterm.SS5: (
         "SS5- CIF// {quantite} TC 20' STC {commodite} {ex_usine} rendu CIF {port_dechargement} "
         "destruction des flexitanks, pour un montant de {montant}."
+    ),
+    Incoterm.CIP: (
+        "CIP — {quantite} TC 20' STC {commodite} {ex_usine}, transport et assurance payés "
+        "jusqu'à {port_dechargement}. Le vendeur souscrit l'assurance transport au profit "
+        "de l'acheteur, pour un montant de {montant}."
+    ),
+    Incoterm.DAP: (
+        "DAP — {quantite} TC 20' STC {commodite} {ex_usine}, rendu au lieu de destination "
+        "convenu : {port_dechargement}, prêt au déchargement. L'acheteur prend en charge "
+        "le déchargement et le dédouanement à l'importation, pour un montant de {montant}."
+    ),
+    Incoterm.CPT: (
+        "CPT — {quantite} TC 20' STC {commodite} {ex_usine}, transport payé jusqu'au lieu "
+        "convenu : {port_dechargement}. Le risque est transféré à l'acheteur dès la remise "
+        "au premier transporteur, pour un montant de {montant}."
+    ),
+    Incoterm.DDP: (
+        "DDP — {quantite} TC 20' STC {commodite} {ex_usine}, rendu au lieu convenu "
+        "({port_dechargement}), droits et taxes d'importation acquittés par le vendeur, "
+        "pour un montant de {montant}."
+    ),
+    Incoterm.DPU: (
+        "DPU — {quantite} TC 20' STC {commodite} {ex_usine}, livré et déchargé au lieu "
+        "convenu : {port_dechargement}, pour un montant de {montant}."
     ),
 }
 
@@ -222,9 +252,12 @@ class Facture(SafeDeleteModel, LifecycleModel, TimestampMixin):
             self.incoterm not in TEXTES_INCOTERM
             or self.quantite_unites is None
             or self.pu_fcfa_unite is None
-            or (self.incoterm not in OPTIONS_EXW and not all([
-                self.produit_id, self.port_livraison_id, self.destination_id,
-            ]))
+            or (self.incoterm not in OPTIONS_EXW and not all([self.produit_id, self.destination_id]))
+            or (
+                self.incoterm not in OPTIONS_EXW
+                and self.incoterm not in OPTIONS_SANS_PORT_CHARGEMENT
+                and not self.port_livraison_id
+            )
         ):
             return "—"
         singulier, pluriel = UNITES.get(self.conditionnement, ("unité", "unités"))
