@@ -118,7 +118,7 @@
               <p class="text-label-sm text-on-surface-variant mb-2">📄 Documents</p>
               <div class="space-y-1">
                 {% for piece in fichiers_partages.document %}
-                <a href="{% url 'messaging:attachment-download' piece.id %}" class="flex items-center gap-2 text-body-sm text-on-surface hover:text-primary">
+                <a href="{% url 'messaging:attachment-download' piece.id %}" data-no-skeleton class="flex items-center gap-2 text-body-sm text-on-surface hover:text-primary">
                   <span class="material-symbols-outlined text-lg">description</span>{{ piece.nom_original }}
                   <span class="text-label-sm text-on-surface-variant">({{ piece.taille_octets|filesizeformat }})</span>
                 </a>
@@ -131,7 +131,7 @@
               <p class="text-label-sm text-on-surface-variant mb-2">🎙️ Vocaux</p>
               <div class="space-y-1">
                 {% for piece in fichiers_partages.audio %}
-                <a href="{% url 'messaging:attachment-download' piece.id %}" class="flex items-center gap-2 text-body-sm text-on-surface hover:text-primary">
+                <a href="{% url 'messaging:attachment-download' piece.id %}" data-no-skeleton class="flex items-center gap-2 text-body-sm text-on-surface hover:text-primary">
                   <span class="material-symbols-outlined text-lg">mic</span>
                   {{ piece.message.auteur|nom_affichage }} — {{ piece.date_created|date:"d/m H:i" }}
                   {% if piece.duree_secondes %}<span class="text-label-sm text-on-surface-variant">({{ piece.duree_secondes|duree_mmss }})</span>{% endif %}

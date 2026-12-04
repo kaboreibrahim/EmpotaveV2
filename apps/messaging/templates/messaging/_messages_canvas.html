@@ -47,12 +47,12 @@
         {% if piece.duree_secondes %}
         <span class="text-label-sm opacity-70 shrink-0">{{ piece.duree_secondes|duree_mmss }}</span>
         {% endif %}
-        <a href="{% url 'messaging:attachment-download' piece.id %}" class="shrink-0 opacity-70 hover:opacity-100" title="Télécharger">
+        <a href="{% url 'messaging:attachment-download' piece.id %}" data-no-skeleton class="shrink-0 opacity-70 hover:opacity-100" title="Télécharger">
           <span class="material-symbols-outlined text-lg">download</span>
         </a>
       </div>
       {% else %}
-      <a href="{% url 'messaging:attachment-download' piece.id %}" class="flex items-center gap-3 bg-surface-container-lowest/70 rounded-xl px-3 py-2 hover:bg-surface-container-lowest transition-colors">
+      <a href="{% url 'messaging:attachment-download' piece.id %}" data-no-skeleton class="flex items-center gap-3 bg-surface-container-lowest/70 rounded-xl px-3 py-2 hover:bg-surface-container-lowest transition-colors">
         <span class="material-symbols-outlined text-2xl">description</span>
         <span class="flex-1 min-w-0">
           <span class="block text-body-sm font-bold truncate">{{ piece.nom_original }}</span>

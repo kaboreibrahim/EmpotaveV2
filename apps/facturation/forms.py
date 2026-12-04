@@ -50,6 +50,8 @@ class FactureForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         for champ in self.fields.values():
             champ.widget.attrs["class"] = CHAMP
+        # str(client) lit client.user : sans select_related, 1 requête SQL par client de la liste
+        self.fields["client"].queryset = self.fields["client"].queryset.select_related("user")
         self.fields["banque"].queryset = self.fields["banque"].queryset.filter(actif=True)
         incoterm = self._incoterm()
         citerne = self._type_conteneur() == "CITERNE"

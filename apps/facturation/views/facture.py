@@ -40,7 +40,7 @@ class _FacturationMixin(ModulePermissionRequiredMixin):
 
 def _qs_factures():
     return Facture.objects.select_related(
-        "client", "banque", "produit", "port_livraison", "destination",
+        "client__user", "banque", "produit", "port_livraison", "destination",
     ).prefetch_related("lignes")
 
 
@@ -91,6 +91,14 @@ class FactureDetailView(_FacturationMixin, DetailView):
 
     def get_queryset(self):
         return _qs_factures()
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        # Posé par valider_facture : l'animation d'impression ne se joue qu'à l'arrivée
+        ctx["animation_impression"] = (
+            self.request.session.pop("facture_imprimee", None) == str(self.object.pk)
+        )
+        return ctx
 
 
 # --------------------------------------------------------------------------- #
@@ -169,6 +177,7 @@ def valider_facture(request, pk):
         return redirect("facturation:detail", pk=pk)
     proforma = facture.numero_proforma
     facture.valider()
+    request.session["facture_imprimee"] = str(facture.pk)  # lu par FactureDetailView
     messages.success(request, f"Proforma {proforma} validée : facture {facture.numero} créée.")
     return redirect("facturation:detail", pk=pk)
 

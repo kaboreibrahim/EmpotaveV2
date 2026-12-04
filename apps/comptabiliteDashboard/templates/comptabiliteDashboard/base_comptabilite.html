@@ -666,9 +666,11 @@
 
       function showOverlay() {
         overlay.classList.remove('hidden');
-        // Safety net: never leave the overlay stuck if navigation doesn't actually happen.
+        // Safety net for navigations that never replace the page (file download, cancelled request).
+        // It must outlast a slow server response: hiding it earlier shows the previous page again
+        // for a moment, then the new page replaces it.
         clearTimeout(hideTimer);
-        hideTimer = setTimeout(hideOverlay, 6000);
+        hideTimer = setTimeout(hideOverlay, 30000);
       }
 
       function hideOverlay() {
@@ -678,6 +680,10 @@
 
       // Covers back/forward restored from the bfcache, where the overlay could otherwise stay visible.
       window.addEventListener('pageshow', hideOverlay);
+      // Escape stops a pending navigation in the browser: give the page back as well.
+      document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') hideOverlay();
+      });
 
       document.addEventListener('click', function (event) {
         if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;

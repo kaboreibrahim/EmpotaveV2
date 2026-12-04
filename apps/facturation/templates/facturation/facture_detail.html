@@ -27,7 +27,7 @@
       <a href="{% url 'facturation:pdf' facture.pk %}" target="_blank" class="flex items-center gap-2 px-5 py-3 bg-primary text-on-primary font-bold rounded-lg shadow-lg shadow-primary/20 hover:opacity-90 active:scale-95">
         <span class="material-symbols-outlined">picture_as_pdf</span> Ouvrir le PDF
       </a>
-      <a href="{% url 'facturation:pdf' facture.pk %}?download=1" class="flex items-center gap-2 px-5 py-3 border border-outline-variant rounded-lg text-on-surface hover:bg-surface-container-low">
+      <a href="{% url 'facturation:pdf' facture.pk %}?download=1" data-no-skeleton class="flex items-center gap-2 px-5 py-3 border border-outline-variant rounded-lg text-on-surface hover:bg-surface-container-low">
         <span class="material-symbols-outlined">download</span> Télécharger
       </a>
       {% if perms.facturation.envoyer_facture %}
@@ -36,8 +36,8 @@
       </a>
       {% endif %}
       {% if facture.est_proforma and perms.facturation.valider_facture %}
-      <form method="post" action="{% url 'facturation:valider' facture.pk %}"
-            onsubmit="return confirm('Le client a validé la proforma {{ facture.reference }} ? Elle deviendra une facture définitive, datée d\'aujourd\'hui, et ne sera plus modifiable.');">
+      {# data-no-skeleton : l'animation d'impression remplace l'écran de chargement #}
+      <form method="post" action="{% url 'facturation:valider' facture.pk %}" id="form-valider" data-no-skeleton>
         {% csrf_token %}
         <button type="submit" class="flex items-center gap-2 px-5 py-3 bg-primary text-on-primary font-bold rounded-lg hover:opacity-90 active:scale-95">
           <span class="material-symbols-outlined">task_alt</span> Valider (client)
@@ -155,5 +155,44 @@
   </section>
 
 </div>
+
+{% if facture.est_proforma and perms.facturation.valider_facture %}
+{% include "facturation/_impression.html" with etat="attente" %}
+<script>
+// Validation : confirmation, puis l'imprimante démarre pendant que le serveur valide la proforma
+(function () {
+  const form = document.getElementById('form-valider');
+  const overlay = document.getElementById('impression-overlay');
+  const bouton = form.querySelector('button[type="submit"]');
+  const imprimer = actif => { overlay.hidden = !actif; bouton.disabled = actif; };
+
+  form.addEventListener('submit', function (event) {
+    if (!confirm("Le client a validé la proforma {{ facture.reference|escapejs }} ? Elle deviendra une facture définitive, datée d'aujourd'hui, et ne sera plus modifiable.")) {
+      event.preventDefault();
+      return;
+    }
+    imprimer(true);
+  });
+  // Retour arrière (bfcache) ou chargement arrêté avec Échap : on rend la page
+  window.addEventListener('pageshow', () => imprimer(false));
+  document.addEventListener('keydown', event => { if (event.key === 'Escape') imprimer(false); });
+})();
+</script>
+{% elif animation_impression %}
+{% include "facturation/_impression.html" with etat="sortie" numero=facture.numero %}
+<script>
+// La facture validée finit de sortir de l'imprimante, puis l'écran s'efface (clic ou Échap pour passer)
+(function () {
+  const overlay = document.getElementById('impression-overlay');
+  const fermer = () => overlay.remove();
+  // Page rechargée depuis le cache par le bouton Retour : l'animation a déjà été vue
+  const nav = performance.getEntriesByType('navigation')[0];
+  if (nav && nav.type === 'back_forward') return fermer();
+  overlay.addEventListener('animationend', event => { if (event.target === overlay) fermer(); });
+  overlay.addEventListener('click', fermer);
+  document.addEventListener('keydown', event => { if (event.key === 'Escape') fermer(); });
+})();
+</script>
+{% endif %}
 
 {% endblock %}
