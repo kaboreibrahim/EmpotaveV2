@@ -1,0 +1,186 @@
+{% comment %}
+Décor de Noël : guirlande lumineuse en haut de l'écran + neige sur toute la page.
+- Affiché seulement du 1er décembre au 6 janvier (rien à retirer à la main après les fêtes).
+- Bouton flocon ajouté à côté du bouton de thème (#theme-toggle) pour le masquer ;
+  le choix est mémorisé dans le navigateur (localStorage "noel").
+- Décoratif uniquement : pointer-events: none, rien ne bloque les clics.
+- prefers-reduced-motion : guirlande fixe, pas de neige.
+{% endcomment %}
+{% now "md" as jour %}
+{% if jour >= "1201" or jour <= "0106" %}
+<style>
+  #noel { position: fixed; inset: 0; z-index: 60; pointer-events: none; }
+  #noel[hidden] { display: none; }
+  #noel canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+  /* Fil de la guirlande : un feston de 64 px répété sur toute la largeur */
+  .noel-guirlande {
+    position: absolute; top: 0; left: 0; right: 0; height: 40px; overflow: hidden;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='24'%3E%3Cpath d='M0 3 Q32 21 64 3' fill='none' stroke='%232e6b3a' stroke-width='2'/%3E%3C/svg%3E") repeat-x 0 0 / 64px 24px;
+  }
+  /* Ampoule accrochée au point bas de chaque feston (y = 12 px) ; reste au-dessus des icônes de la barre */
+  .noel-ampoule {
+    position: absolute; top: 16px; width: 8px; height: 12px; margin-left: -4px;
+    border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+    background: var(--c); box-shadow: 0 0 10px 3px var(--c);
+    transform-origin: 50% -4px;
+    animation: noel-scintille 1.4s ease-in-out infinite alternate, noel-balance 3s ease-in-out infinite alternate;
+  }
+  .noel-ampoule::before {  /* douille */
+    content: ''; position: absolute; top: -5px; left: 50%; width: 5px; height: 6px; margin-left: -2.5px;
+    border-radius: 1px; background: #3b3f3c;
+  }
+  @keyframes noel-scintille {
+    from { opacity: 1; box-shadow: 0 0 10px 3px var(--c); }
+    to   { opacity: 0.35; box-shadow: 0 0 0 0 var(--c); }
+  }
+  @keyframes noel-balance { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .noel-ampoule { animation: none; }
+  }
+</style>
+
+<div id="noel" aria-hidden="true">
+  <canvas></canvas>
+  <div class="noel-guirlande"></div>
+</div>
+
+<script>
+(function () {
+  const racine = document.getElementById('noel');
+  const guirlande = racine.querySelector('.noel-guirlande');
+  const canvas = racine.querySelector('canvas');
+  const ctx = canvas.getContext('2d');
+  const calme = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const COULEURS = ['#e53935', '#fbc02d', '#43a047', '#1e88e5', '#ab47bc'];
+  let flocons = [], W = 0, H = 0, raf = null, dernier = 0;
+
+  // --- Guirlande : une ampoule par feston, couleurs et clignotements décalés ---
+  function poserAmpoules() {
+    const n = Math.ceil(window.innerWidth / 64);
+    guirlande.replaceChildren(...Array.from({ length: n }, (_, i) => {
+      const a = document.createElement('span');
+      a.className = 'noel-ampoule';
+      a.style.left = (i * 64 + 32) + 'px';
+      a.style.setProperty('--c', COULEURS[i % COULEURS.length]);
+      a.style.animationDelay = `${(i % 2) * -0.7}s, ${-(i % 3)}s`;
+      return a;
+    }));
+  }
+
+  // --- Neige : points + quelques cristaux à six branches, qui tombent en oscillant ---
+  function nouveauFlocon(enHaut) {
+    const cristal = Math.random() < 0.15;
+    const r = cristal ? 3.5 + Math.random() * 3 : 0.8 + Math.random() * 2.2;
+    return {
+      x: Math.random() * W, y: enHaut ? -10 - Math.random() * 40 : Math.random() * H,
+      r, cristal, a: 0.5 + Math.random() * 0.5,
+      vy: 18 + r * 9 + Math.random() * 10,            // px/s
+      amp: 10 + Math.random() * 25, freq: 0.3 + Math.random() * 0.6, phase: Math.random() * 6.28,
+      angle: Math.random() * 6.28, spin: (Math.random() - 0.5) * 0.8,
+    };
+  }
+
+  function dimensionner() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const voulu = Math.round(Math.min(150, W * H / 11000));
+    while (flocons.length < voulu) flocons.push(nouveauFlocon(false));
+    flocons.length = voulu;
+  }
+
+  function dessiner(t) {
+    const dt = Math.min((t - (dernier || t)) / 1000, 0.05);
+    dernier = t;
+    // Sur fond clair, un flocon blanc ne se voit pas : contour bleu glacier
+    const sombre = document.documentElement.classList.contains('dark');
+    const glace = sombre ? 'rgba(255,255,255,0.95)' : 'rgba(95,128,170,0.9)';
+    ctx.clearRect(0, 0, W, H);
+    for (const f of flocons) {
+      f.y += f.vy * dt;
+      f.x += 6 * dt;                                   // léger vent
+      f.phase += f.freq * dt;
+      f.angle += f.spin * dt;
+      if (f.y > H + 10) Object.assign(f, nouveauFlocon(true));
+      if (f.x > W + 30) f.x -= W + 60;
+      const x = f.x + Math.sin(f.phase) * f.amp;
+      ctx.globalAlpha = f.a;
+      if (f.cristal) {
+        ctx.save();
+        ctx.translate(x, f.y);
+        ctx.rotate(f.angle);
+        ctx.strokeStyle = glace; ctx.lineWidth = 1.2; ctx.lineCap = 'round';
+        ctx.beginPath();
+        for (let k = 0; k < 3; k++) {
+          const dx = Math.cos(k * Math.PI / 3) * f.r, dy = Math.sin(k * Math.PI / 3) * f.r;
+          ctx.moveTo(-dx, -dy); ctx.lineTo(dx, dy);
+        }
+        ctx.stroke();
+        ctx.restore();
+      } else {
+        ctx.beginPath();
+        ctx.arc(x, f.y, f.r, 0, 6.2832);
+        ctx.fillStyle = '#fff';
+        ctx.fill();
+        if (!sombre) { ctx.strokeStyle = glace; ctx.lineWidth = 1; ctx.stroke(); }
+      }
+    }
+    ctx.globalAlpha = 1;
+    raf = requestAnimationFrame(dessiner);
+  }
+
+  function demarrer() {
+    racine.hidden = false;
+    poserAmpoules();
+    if (!calme && !raf) { dimensionner(); dernier = 0; raf = requestAnimationFrame(dessiner); }
+  }
+
+  function arreter() {
+    racine.hidden = true;
+    cancelAnimationFrame(raf);
+    raf = null;
+    ctx.clearRect(0, 0, W, H);
+  }
+
+  let attente = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(attente);
+    attente = setTimeout(() => {
+      if (racine.hidden) return;
+      poserAmpoules();
+      if (raf) dimensionner();
+    }, 150);
+  });
+
+  // --- Bouton flocon dans la barre du haut, à côté du bouton de thème ---
+  let actif = localStorage.getItem('noel') !== 'off';
+  const theme = document.getElementById('theme-toggle');
+  if (theme) {
+    const bouton = document.createElement('button');
+    bouton.type = 'button';
+    bouton.className = theme.className;
+    bouton.innerHTML = '<span class="material-symbols-outlined">ac_unit</span>';
+    const majBouton = () => {
+      const texte = actif ? 'Masquer le décor de Noël' : 'Afficher le décor de Noël';
+      bouton.title = texte;
+      bouton.setAttribute('aria-label', texte);
+      bouton.setAttribute('aria-pressed', String(actif));
+      bouton.style.opacity = actif ? '' : '0.5';
+    };
+    bouton.addEventListener('click', () => {
+      actif = !actif;
+      localStorage.setItem('noel', actif ? 'on' : 'off');
+      actif ? demarrer() : arreter();
+      majBouton();
+    });
+    majBouton();
+    theme.before(bouton);
+  }
+
+  actif ? demarrer() : arreter();
+})();
+</script>
+{% endif %}
